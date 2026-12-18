@@ -1004,12 +1004,19 @@
       inputs[c.code] = input;
       fields[c.code] = field;
       rows[c.code] = row;
-
+      
       input.addEventListener('input', onInput);
       input.addEventListener('focus', onFocus);
       input.addEventListener('blur', onBlur);
-      // pointerdown 在 iOS 上比 mousedown 更即时，且不会先触发 blur
+
+      // iOS：阻止清空按钮获取焦点，避免数字键盘闪烁
       clear.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      // 只在 click 中执行一次清空
+      clear.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
         clearRow(c.code);
@@ -1223,33 +1230,20 @@
     $('btnClearAll').disabled = !any;
   }
 
-
-
-  
-  // 清空所有金额，并聚焦点击 × 所属的输入框
+  // 清空所有金额，不主动改变输入框焦点
   function clearRow(code) {
-    var el = inputs[code];
-
-    // 第一步：在用户点击事件中立即聚焦
-    try {
-      el.focus({ preventScroll: true });
-    } catch (e) {
-      el.focus();
-    }
-
-    // 第二步：清空所有货币金额
     CURRENCIES.forEach(function (c) {
       inputs[c.code].value = '';
       syncClear(c.code);
     });
 
-    // 第三步：更新当前货币状态
+    // 保留当前选中的货币
     lastEdited = code;
+
+    // 更新高亮和清空按钮状态
     highlight();
     syncClearAll();
   }
-
-
 
   function clearAllRows() {
     var target = inputs[lastEdited] || inputs.CNY;
