@@ -1215,21 +1215,28 @@
     $('btnClearAll').disabled = !any;
   }
 
-  // 清空某一行：本行置空，其余行一并清空（并保留该行焦点，方便直接输入）
-  function clearRow(code) {
+
+// 清空某一行：清空所有金额，并自动聚焦点击 × 所属的输入框
+function clearRow(code) {
     var el = inputs[code];
-    var wasFocused = (document.activeElement === el);
+
     CURRENCIES.forEach(function (c) {
-      inputs[c.code].value = '';
-      syncClear(c.code);
+        inputs[c.code].value = '';
+        syncClear(c.code);
     });
+
     lastEdited = code;
     highlight();
     syncClearAll();
-    if (wasFocused) {
-      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+
+    // 无论之前是否聚焦，清空后始终聚焦当前输入框
+    try {
+        el.focus({ preventScroll: true });
+    } catch (e) {
+        el.focus();
     }
-  }
+}
+
 
   function clearAllRows() {
     var target = inputs[lastEdited] || inputs.CNY;
