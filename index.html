@@ -1014,12 +1014,20 @@
         e.stopPropagation();
         clearRow(c.code);
       });
-      // 兜底：不支持 Pointer Events 的旧内核
-      clear.addEventListener('click', function (e) { e.preventDefault(); });
-      // 键盘/读屏激活
-      clear.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearRow(c.code); }
+      
+      // iOS：阻止清除按钮抢走输入框焦点
+      clear.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
       });
+
+      // 点击完成后再清空，并在真实用户点击事件中聚焦输入框
+      clear.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        clearRow(c.code);
+      });
+
   }
 
   /* ---------- 长按拖拽排序 ---------- */
@@ -1217,25 +1225,30 @@
 
 
 
+  
   // 清空所有金额，并聚焦点击 × 所属的输入框
   function clearRow(code) {
     var el = inputs[code];
 
-    CURRENCIES.forEach(function (c) {
-      inputs[c.code].value = '';
-    });
-
-    lastEdited = code;
-    highlight();
-    syncClearAll();
-
-    // 在真实点击事件中聚焦，保留 iOS 键盘唤起机会
+    // 第一步：在用户点击事件中立即聚焦
     try {
       el.focus({ preventScroll: true });
     } catch (e) {
       el.focus();
     }
+
+    // 第二步：清空所有货币金额
+    CURRENCIES.forEach(function (c) {
+      inputs[c.code].value = '';
+      syncClear(c.code);
+    });
+
+    // 第三步：更新当前货币状态
+    lastEdited = code;
+    highlight();
+    syncClearAll();
   }
+
 
 
   function clearAllRows() {
